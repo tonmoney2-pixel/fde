@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FDE Capstone Notes — Skiplevel TPM</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap');
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: #f5f3ef;
+  color: #1a1a1a;
+  min-height: 100vh;
+  padding: 32px 22px 60px;
+  max-width: 820px;
+  margin: 0 auto;
+  line-height: 1.55;
+}
+
+/* HEADER */
+.page-header { margin-bottom: 24px; border-bottom: 2px solid #1a1a1a; padding-bottom: 18px; }
+h1 { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; color: #1a1a1a; margin-bottom: 5px; letter-spacing: -0.5px; }
+.subtitle { font-size: 13px; color: #6b6b6b; line-height: 1.6; }
+.fde-callout {
+  background: #fff;
+  border-left: 4px solid #1a1a1a;
+  padding: 14px 18px;
+  margin: 18px 0 24px;
+  border-radius: 0 8px 8px 0;
+}
+.fde-callout h3 {
+  font-family: 'Syne', sans-serif;
+  font-size: 12px; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.6px;
+  color: #1a1a1a; margin-bottom: 6px;
+}
+.fde-callout p { font-size: 13px; color: #3a3a3a; }
+
+/* TABS */
+.module-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 24px; }
+.tab {
+  font-family: 'Syne', sans-serif;
+  font-size: 11px; font-weight: 700;
+  padding: 7px 14px; border-radius: 6px;
+  border: 1.5px solid #d0ccc5;
+  cursor: pointer; transition: all 0.15s;
+  background: #fff; color: #6b6b6b;
+}
+.tab:hover { border-color: #1a1a1a; color: #1a1a1a; }
+.tab.active { background: #1a1a1a; color: #f5f3ef; border-color: #1a1a1a; }
+
+/* PANELS */
+.module-panel { display: none; }
+.module-panel.active { display: block; }
+
+/* MODULE HEADER */
+.module-title-bar {
+  display: flex; align-items: baseline; gap: 12px;
+  margin-bottom: 16px; padding-bottom: 12px;
+  border-bottom: 1px dashed #c8c2b8;
+}
+.module-num {
+  font-family: 'Syne', sans-serif; font-size: 11px;
+  font-weight: 800; letter-spacing: 0.8px;
+  text-transform: uppercase; color: #8b7355;
+}
+.module-name {
+  font-family: 'Syne', sans-serif; font-size: 20px;
+  font-weight: 800; color: #1a1a1a; letter-spacing: -0.3px;
+}
+.module-layer {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; color: #fff; background: #2d6e2d;
+  padding: 3px 8px; border-radius: 4px;
+  margin-left: auto;
+}
+
+/* MATRIX HEADER */
+.matrix-box {
+  background: #fff; border: 1px solid #e2ddd7;
+  border-radius: 10px; padding: 16px 18px;
+  margin-bottom: 24px;
+}
+.matrix-row { display: flex; gap: 12px; padding: 7px 0; font-size: 13px; border-bottom: 1px solid #f0ece6; }
+.matrix-row:last-child { border-bottom: none; }
+.matrix-label {
+  font-family: 'Syne', sans-serif;
+  font-size: 10px; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.5px;
+  color: #8b7355; min-width: 130px; padding-top: 1px;
+}
+.matrix-value { flex: 1; color: #2a2a2a; }
+
+/* SECTION HEADINGS within a module */
+.notes-section { margin-bottom: 28px; }
+.notes-section h2 {
+  font-family: 'Syne', sans-serif;
+  font-size: 15px; font-weight: 800;
+  color: #1a1a1a; margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid #1a1a1a;
+  display: flex; align-items: center; gap: 8px;
+}
+.notes-section h2::before {
+  content: ''; width: 8px; height: 8px;
+  background: #c9a96e; border-radius: 50%;
+}
+
+/* TEXT CONTENT */
+.notes-section p {
+  font-size: 13.5px; color: #2a2a2a;
+  margin-bottom: 10px; line-height: 1.65;
+}
+.notes-section p strong { color: #1a1a1a; font-weight: 600; }
+.notes-section code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px; background: #ede9e2;
+  padding: 1px 6px; border-radius: 3px;
+  color: #5c4a3a;
+}
+
+/* CHECKLIST */
+.checklist {
+  background: #fff;
+  border: 1px solid #e2ddd7;
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin: 12px 0;
+}
+.checklist-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 11px; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.6px;
+  color: #6b5e50; margin-bottom: 9px;
+}
+.checklist ul { list-style: none; }
+.checklist li {
+  font-size: 13px; color: #2a2a2a;
+  padding: 5px 0 5px 24px;
+  position: relative; line-height: 1.55;
+}
+.checklist li::before {
+  content: '☐'; position: absolute;
+  left: 0; top: 5px; color: #c9a96e;
+  font-size: 14px;
+}
+
+/* QUESTIONS LIST */
+.questions-box {
+  background: #fdf9f4;
+  border-left: 3px solid #c9a96e;
+  border-radius: 0 8px 8px 0;
+  padding: 14px 16px;
+  margin: 12px 0;
+}
+.questions-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 11px; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.6px;
+  color: #a07840; margin-bottom: 9px;
+}
+.questions-box ol { padding-left: 18px; }
+.questions-box li {
+  font-size: 13px; color: #2a2a2a;
+  padding: 4px 0; line-height: 1.55;
+}
+
+/* EXAMPLE BOX */
+.example-box {
+  background: #f5f3ef;
+  border: 1px dashed #c8c2b8;
+  border-radius: 8px;
+  padding: 13px 16px;
+  margin: 12px 0;
+  font-size: 12.5px;
+  color: #4a4a4a;
+  line-height: 1.6;
+}
+.example-box .example-label {
+  font-family: 'Syne', sans-serif;
+  font-size: 10px; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.6px;
+  color: #8b7355; margin-bottom: 6px;
+}
+.example-box pre {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px; color: #2a2a2a;
+  background: #fff; padding: 10px 12px;
+  border-radius: 5px; margin-top: 8px;
+  overflow-x: auto; line-height: 1.5;
+  border: 1px solid #e8e3dc;
+}
+
+/* DELIVERABLE BOX */
+.deliverable-box {
+  background: #fff;
+  border: 2px solid #1a1a1a;
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin: 16px 0;
+}
+.deliverable-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 11px; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.6px;
+  color: #1a1a1a; margin-bottom: 8px;
+  display: flex; align-items: center; gap: 6px;
+}
+.deliverable-title::before { content: '📦'; }
+.deliverable-box p { font-size: 13px; color: #2a2a2a; }
+
+/* MINI TABLE */
+.mini-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 12.5px;
+  background: #fff;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid #e2ddd7;
+}
+.mini-table th {
+  background: #1a1a1a; color: #f5f3ef;
+  text-align: left; padding: 8px 11px;
+  font-family: 'Syne', sans-serif;
+  font-size: 11px; font-weight: 700;
+  letter-spacing: 0.3px;
+}
+.mini-table td {
+  padding: 8px 11px;
+  border-bottom: 1px solid #f0ece6;
+  color: #2a2a2a; vertical-align: top;
+}
+.mini-table tr:last-child td { border-bottom: none; }
+.mini-table td:first-child { font-weight: 600; color: #1a1a1a; }
+
+/* ===== MOBILE OPTIMIZATIONS ===== */
+@media (max-width: 600px) {
+  body { padding: 20px 14px 40px; }
+  h1 { font-size: 22px; }
+  .subtitle { font-size: 12px; }
+
+  /* FDE callout */
+  .fde-callout { padding: 12px 14px; margin: 14px 0 20px; }
+  .fde-callout h3 { font-size: 11px; }
+  .fde-callout p { font-size: 12.5px; }
+
+  /* Tabs: scroll horizontally */
+  .module-tabs {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 6px;
+    margin: 0 -14px 20px;
+    padding-left: 14px; padding-right: 14px;
+  }
+  .module-tabs::-webkit-scrollbar { display: none; }
+  .tab { flex-shrink: 0; font-size: 10.5px; padding: 6px 11px; }
+
+  /* Module title bar: wrap layer tag */
+  .module-title-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .module-name { font-size: 17px; }
+  .module-num { font-size: 10px; }
+  .module-layer {
+    margin-left: 0;
+    font-size: 9px;
+    padding: 2px 6px;
+  }
+
+  /* Matrix box */
+  .matrix-box { padding: 12px 14px; margin-bottom: 20px; }
+  .matrix-row {
+    flex-direction: column;
+    gap: 3px;
+    padding: 8px 0;
+  }
+  .matrix-label { min-width: 0; font-size: 9.5px; }
+  .matrix-value { font-size: 12.5px; }
+
+  /* Section headings */
+  .notes-section h2 { font-size: 14px; }
+  .notes-section p { font-size: 12.5px; }
+
+  /* Checklist / questions / example boxes */
+  .checklist, .questions-box, .example-box, .deliverable-box {
+    padding: 12px 13px;
+  }
+  .checklist li, .questions-box li {
+    font-size: 12px;
+    padding-left: 22px;
+  }
+  .example-box { font-size: 12px; }
+  .example-box pre {
+    font-size: 10.5px;
+    padding: 9px 10px;
+    /* allow horizontal scroll for code that doesn't wrap nicely */
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .deliverable-box p { font-size: 12.5px; }
+
+  /* Tables: enable horizontal scroll inside a wrapper-effect */
+  .mini-table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    white-space: nowrap;
+    font-size: 11.5px;
+  }
+  .mini-table th, .mini-table td {
+    padding: 7px 9px;
+    white-space: normal;
+    min-width: 110px;
+  }
+  .mini-table th { font-size: 10px; }
+}
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>🚀 FDE Capstone Notes</h1>
+  <p class="subtitle">Skiplevel TPM curriculum reframed as a Forward Deployed Engineer playbook.<br>Reference notes for building a working capstone product you can deliver to a real client.</p>
+</div>
+
+<div class="fde-callout">
+  <h3>What's an FDE?</h3>
+  <p>A Forward Deployed Engineer embeds with a client to map their problem, build a working solution, and ship it — owning everything from requirements to production. Think of it as a startup CTO scope on a single problem: you write code, design systems, and stay until it works. These notes translate every Skiplevel module into the deliverables you produce as an FDE.</p>
+</div>
+
+<div class="module-tabs">
+  <div class="tab active" onclick="show(0,this)">M1 · Apps &amp; Infra</div>
+  <div class="tab" onclick="show(1,this)">M2 · Speed &amp; Perf</div>
+  <div class="tab" onclick="show(2,this)">M3 · Data</div>
+  <div class="tab" onclick="show(3,this)">M4 · Architecture</div>
+  <div class="tab" onclick="show(4,this)">M5 · SDLC</div>
+</div>
+
+<!-- ============================================================
+     MODULE 1: APPLICATIONS & INFRASTRUCTURE
+     ============================================================ -->
+<div class="module-panel active" id="panel-0">
+
+<div class="module-title-bar">
+  <span class="module-num">Module 1</span>
+  <span class="module-name">Applications &amp; Infrastructure</span>
+  <span class="module-layer">App Scope</span>
+</div>
+
+<div class="matrix-box">
+  <div class="matrix-row">
+    <div class="matrix-label">Project Layer</div>
+    <div class="matrix-value">App scope, system boundaries, APIs, hosting</div>
+  </div>
+  <div class="matrix-row">
+    <div class="matrix-label">You Produce</div>
+    <div class="matrix-value">User workflow notes · Component map · API interaction notes</div>
+  </div>
+  <div class="matrix-row">
+    <div class="matrix-label">App Changes</div>
+    <div class="matrix-value">Clearer frontend/backend split, hosting assumptions, integration design</div>
+  </div>
+</div>
+
+<!-- USER WORKFLOW NOTES -->
+<div class="notes-section">
+  <h2>1. User Workflow Notes</h2>
+  <p>As an FDE, the first thing you produce is a clear written description of what your user actually <strong>does</strong> with the product — not what features it has. Workflow comes first because it determines every downstream decision: which APIs you need, what data you store, what your screens look like.</p>
+  <p>Write a workflow note as a numbered sequence of user actions, with one clear outcome per step. Include the trigger (what makes them start), the steps (what they click/do), and the success state (what they see when it works).</p>
+
+  <div class="example-box">
+    <div class="example-label">Example: Workflow Note</div>
+    <strong>Workflow: Submit a Bug Report</strong><br>
+    <strong>Trigger:</strong> User finds a bug in a product they use.<br>
+    <strong>Steps:</strong><br>
+    1. User logs in via Google SSO<br>
+    2. User clicks "Report Bug" on dashboard<br>
+    3. User fills form: title, description, severity (dropdown), screenshot upload (optional)<br>
+    4. User clicks Submit<br>
+    5. System emails confirmation to user<br>
+    6. System creates a ticket visible in admin queue<br>
+    <strong>Success state:</strong> User sees "Submitted — Ticket #1234" and receives an email within 60 seconds.
+  </div>
+
+  <div class="checklist">
+    <div class="checklist-title">Workflow Note Checklist</div>
+    <ul>
+      <li>Every user-facing action has a clear trigger</li>
+      <li>Steps are numbered and atomic (one action per step)</li>
+      <li>Authentication moment is called out explicitly</li>
+      <li>Success state is observable to the user</li>
+      <li>Failure paths exist (what if they upload a 100MB file?)</li>
+    </ul>
+  </div>
+</div>
+
+<!-- COMPONENT MAP -->
+<div class="notes-section">
+  <h2>2. Component Map</h2>
+  <p>The component map is a list of every distinct piece of software your app needs. As an FDE you draw a clean boundary between <strong>frontend</strong> (what runs in the user's browser), <strong>backend</strong> (what runs on your servers), <strong>database</strong> (where data lives), and <strong>third-party services</strong> (what someone else owns).</p>
+  <p>Most FDE projects fail not because individual components are broken but because the seams between them are unclear. Documenting components forces you to identify those seams early.</p>
+
+  <table class="mini-table">
+    <tr><th>Component</th><th>Where it Runs</th><th>Responsibility</th></tr>
+    <tr><td>Web frontend</td><td>User's browser</td><td>Renders UI, handles form input, calls backend API</td></tr>
+    <tr><td>Backend API</td><td>Cloud server (AWS/Vercel)</td><td>Auth checks, business logic, database reads/writes</td></tr>
+    <tr><td>Database</td><td>Managed cloud DB</td><td>Persists users, tickets, file references</td></tr>
+    <tr><td>File storage</td><td>S3 / Cloudflare R2</td><td>Stores screenshot uploads</td></tr>
+    <tr><td>Auth provider</td><td>Google / Auth0</td><td>OAuth flow, identity verification</td></tr>
+    <tr><td>Email service</td><td>SendGrid / Resend</td><td>Transactional confirmation emails</td></tr>
+  </table>
+</div>
+
+<!-- API INTERACTION NOTES -->
+<div class="notes-section">
+  <h2>3. API Interaction Notes</h2>
+  <p>For every workflow step that crosses the frontend/backend boundary, document the API call. This is the contract your frontend and backend agree on. Without it, you'll build two halves that don't connect.</p>
+
+  <div class="example-box">
+    <div class="example-label">Example: API Interaction</div>
+    <strong>Endpoint:</strong> <code>POST /api/tickets</code><br>
+    <strong>Auth required:</strong> Yes (bearer token from login)<br>
+    <strong>Request body:</strong>
+<pre>{
+  "title": "Login page crashes on Safari",
+  "description": "When I click submit...",
+  "severity": "high",
+  "screenshot_url": "https://storage.../screenshot-123.png"
+}</pre>
+    <strong>Success response (200):</strong>
+<pre>{
+  "id": 1234,
+  "status": "open",
+  "created_at": "2026-05-23T10:30:00Z"
+}</pre>
+    <strong>Error responses:</strong> 401 (not logged in), 400 (missing required field), 413 (file too large)
+  </div>
+
+  <div class="checklist">
+    <div class="checklist-title">API Note Checklist (per endpoint)</div>
+    <ul>
+      <li>HTTP method + path documented</li>
+      <li>Auth requirements explicit</li>
+      <li>Request body shape (with example values)</li>
+      <li>Success response shape</li>
+      <li>Top 3 most likely error responses with codes</li>
+    </ul>
+  </div>
+</div>
+
+<!-- HOSTING ASSUMPTIONS -->
+<div class="notes-section">
+  <h2>4. Hosting Assumptions</h2>
+  <p>Decide where each component will run <strong>before</strong> you write code. For a capstone, pick the simplest hosting that meets your needs — fancy infrastructure should be earned, not assumed.</p>
+
+  <div class="example-box">
+    <div class="example-label">Recommended Capstone Stack (cheap + fast)</div>
+    <strong>Frontend:</strong> Vercel (free tier, deploys from GitHub on push)<br>
+    <strong>Backend API:</strong> Vercel serverless functions or Railway (both have free tiers)<br>
+    <strong>Database:</strong> Supabase (Postgres) or Neon (serverless Postgres) — both free<br>
+    <strong>File storage:</strong> Cloudflare R2 (cheaper than S3, no egress fees) or Supabase Storage<br>
+    <strong>Auth:</strong> Supabase Auth or Clerk — both free for small apps<br>
+    <strong>Domain:</strong> Buy from Namecheap (~$12/year), point to Vercel
+  </div>
+
+  <p>Document these choices in your README. Future-you (and your client) will thank you for explaining why each was chosen.</p>
+</div>
+
+<div class="deliverable-box">
+  <div class="deliverable-title">Module 1 Deliverables</div>
+  <p>Before moving to Module 2, you should have: (1) one numbered user workflow per primary feature, (2) a component map table, (3) API interaction notes for the 3–5 most important endpoints, and (4) a hosting decision documented in your README.</p>
+</div>
+</div>
+
+<!-- ============================================================
+     MODULE 2: SPEED & PERFORMANCE
+     ============================================================ -->
+<div class="module-panel" id="panel-1">
+
+<div class="module-title-bar">
+  <span class="module-num">Module 2</span>
+  <span class="module-name">Speed &amp; Performance</span>
+  <span class="module-layer">NFRs</span>
+</div>
+
+<div class="matrix-box">
+  <div class="matrix-row">
+    <div class="matrix-label">Project Layer</div>
+    <div class="matrix-value">Non-functional requirements (NFRs)</div>
+  </div>
+  <div class="matrix-row">
+    <div class="matrix-label">You Produce</div>
+    <div class="matrix-value">Latency notes · Caching ideas · Async flows · Performance risks</div>
+  </div>
+  <div class="matrix-row">
+    <div class="matrix-label">App Changes</div>
+    <div class="matrix-value">Better loading behavior, CDN/caching choices, resilient UX</div>
+  </div>
+</div>
+
+<!-- LATENCY NOTES -->
+<div class="notes-section">
+  <h2>1. Latency Notes</h2>
+  <p>As an FDE, you commit to performance numbers before you build, not after. For each workflow step, write down the target latency the user should experience and the realistic budget that adds up to it.</p>
+  <p>Total page latency = network time + server processing + database query + rendering. If you say "load in under 1 second," each piece has to fit into that 1000ms budget.</p>
+
+  <div class="example-box">
+    <div class="example-label">Example: Latency Budget</div>
+    <strong>Workflow:</strong> Load dashboard after login<br>
+    <strong>Target:</strong> &lt; 1.5 seconds end-to-end<br>
+    <strong>Budget breakdown:</strong><br>
+    • DNS + TCP handshake: 200ms<br>
+    • Backend auth check: 100ms<br>
+    • Database query (user tickets): 150ms<br>
+    • JSON serialization + network return: 100ms<br>
+    • Frontend render + paint: 300ms<br>
+    • Buffer for variance: 650ms<br>
+    <strong>Acceptable degraded state:</strong> 3 seconds — anything above triggers a "loading too slow" alert.
+  </div>
+</div>
+
+<!-- CACHING IDEAS -->
+<div class="notes-section">
+  <h2>2. Caching Ideas</h2>
+  <p>Caching means storing the answer to a question so you don't have to ask it again. As an FDE, decide for each piece of data: how often does it change, and what's the cost of showing slightly stale data?</p>
+
+  <table class="mini-table">
+    <tr><th>Data type</th><th>Cache where?</th><th>Cache for how long?</th></tr>
+    <tr><td>App static assets (CSS, JS, images)</td><td>CDN + browser</td><td>1 year (with version in filename)</td></tr>
+    <tr><td>User profile (name, avatar)</td><td>Browser localStorage</td><td>Until user logs out</td></tr>
+    <tr><td>List of categories / dropdown options</td><td>Backend in-memory</td><td>10 minutes</td></tr>
+    <tr><td>User's own data (their tickets)</td><td>No cache OR very short (60s)</td><td>Stale data here = confusion</td></tr>
+    <tr><td>Admin reports / analytics</td><td>Server cache</td><td>5–15 min (refresh on demand)</td></tr>
+  </table>
+
+  <p>Rule of thumb: <strong>cache rarely-changing things aggressively, never cache anything the user just edited.</strong></p>
+</div>
+
+<!-- ASYNC FLOWS -->
+<div class="notes-section">
+  <h2>3. Async Flows</h2>
+  <p>Some user actions don't need to finish before you respond. If you make the user wait for everything, your app feels slow even when it's not.</p>
+  <p>Identify operations that should run in the background: sending emails, generating PDFs, syncing to a third party, computing analytics. Tell the user "we're processing this" and finish the work asynchronously.</p>
+
+  <div class="example-box">
+    <div class="example-label">Example: Sync vs Async Decision</div>
+    <strong>Submit a bug report → user sees confirmation</strong><br>
+    Sync (must complete before response): save to database, validate input, return ticket ID<br>
+    Async (happens after response sent): send confirmation email, notify Slack channel, log analytics event<br><br>
+    <strong>Why this matters:</strong> The user gets their "submitted" message in 200ms instead of waiting 3 seconds for the email send.
+  </div>
+</div>
+
+<!-- PERFORMANCE RISKS -->
+<div class="notes-section">
+  <h2>4. Performance Risks Register</h2>
+  <p>List the things that could realistically break your performance promises. As an FDE you surface these <strong>before</strong> they bite, not after a launch incident.</p>
+
+  <table class="mini-table">
+    <tr><th>Risk</th><th>Likelihood</th><th>Mitigation</th></tr>
+    <tr><td>Large file uploads block the request</td><td>High</td><td>Upload directly to S3 with presigned URLs, skip backend</td></tr>
+    <tr><td>Slow third-party API call (email, AI)</td><td>High</td><td>Async with retry queue, never block on it</td></tr>
+    <tr><td>N+1 database queries on list pages</td><td>Medium</td><td>Use ORM eager loading, profile during dev</td></tr>
+    <tr><td>Unbounded pagination</td><td>Medium</td><td>Cap page size at 50 items, force pagination</td></tr>
+    <tr><td>User on slow mobile connection</td><td>High</td><td>Skeleton loaders, lazy-load images, compress payloads</td></tr>
+  </table>
+</div>
+
+<div class="deliverable-box">
+  <div class="deliverable-title">Module 2 Deliverables</div>
+  <p>Before moving to Module 3, you should have: (1) latency targets per workflow with budget breakdown, (2) a caching strategy table per data type, (3) async-vs-sync decisions for slow operations, and (4) a performance risk register with mitigations.</p>
+</div>
+</div>
+
+<!-- ============================================================
+     MODULE 3: DATA & DATABASES
+     ============================================================ -->
+<div class="module-panel" id="panel-2">
+
+<div class="module-title-bar">
+  <span class="module-num">Module 3</span>
+  <span class="module-name">Data &amp; Databases</span>
+  <span class="module-layer">Data Model</span>
+</div>
+
+<div class="matrix-box">
+  <div class="matrix-row">
+    <div class="matrix-label">Project Layer</div>
+    <div class="matrix-value">Data model</div>
+  </div>
+  <div class="matrix-row">
+    <div class="matrix-label">You Produce</div>
+    <div class="matrix-value">Entities · Relationships · Schema draft · Query needs</div>
+  </div>
+  <div class="matrix-row">
+    <div class="matrix-label">App Changes</div>
+    <div class="matrix-value">Stronger SQL design, cleaner issue ownership/status tracking</div>
+  </div>
+</div>
+
+<!-- ENTITIES -->
+<div class="notes-section">
+  <h2>1. Identify Entities</h2>
+  <p>An entity is a "thing" your app needs to remember. As an FDE, you derive entities directly from your workflow notes — every noun the user interacts with is a candidate.</p>
+  <p>For each entity, write down: what is it, what attributes does it have, and why does it exist in your system?</p>
+
+  <div class="example-box">
+    <div class="example-label">Example: Entity List (Bug Tracker)</div>
+    <strong>User</strong> — A person who can log in. Attributes: id, email, name, role, created_at.<br>
+    <strong>Ticket</strong> — A bug report submitted by a user. Attributes: id, title, description, severity, status, reporter_id, assignee_id, created_at, updated_at.<br>
+    <strong>Comment</strong> — A reply or update on a ticket. Attributes: id, ticket_id, author_id, body, created_at.<br>
+    <strong>Attachment</strong> — A file linked to a ticket. Attributes: id, ticket_id, file_url, filename, uploaded_at.
+  </div>
+</div>
+
+<!-- RELATIONSHIPS -->
+<div class="notes-section">
+  <h2>2. Map Relationships</h2>
+  <p>Relationships answer: how do entities connect? Most relationships fall into three buckets — <strong>one-to-one</strong>, <strong>one-to-many</strong>, or <strong>many-to-many</strong>. Get these right at the data model stage; fixing them after you've shipped is painful.</p>
+
+  <table class="mini-table">
+    <tr><th>Relationship</th><th>Type</th><th>How to model</th></tr>
+    <tr><td>User → Tickets they reported</td><td>One-to-many</td><td><code>tickets.reporter_id</code> = user id</td></tr>
+    <tr><td>User → Tickets assigned to them</td><td>One-to-many</td><td><code>tickets.assignee_id</code> = user id</td></tr>
+    <tr><td>Ticket → Comments</td><td>One-to-many</td><td><code>comments.ticket_id</code> = ticket id</td></tr>
+    <tr><td>Ticket ↔ Attachments</td><td>One-to-many</td><td><code>attachments.ticket_id</code> = ticket id</td></tr>
+    <tr><td>User ↔ Tags (e.g. teams)</td><td>Many-to-many</td><td>Junction table: <code>user_tags(user_id, tag_id)</code></td></tr>
+  </table>
+</div>
+
+<!-- SCHEMA DRAFT -->
+<div class="notes-section">
+  <h2>3. Draft the Schema</h2>
+  <p>Translate entities + relationships into SQL table definitions. Even if you use a managed database with a GUI, write the schema as code (in a migration file or schema.sql) so it's version-controlled and reproducible.</p>
+
+  <div class="example-box">
+    <div class="example-label">Example: Schema Draft</div>
+<pre>CREATE TABLE users (
+  id SERIAL PRIMARY KEY,
+  email TEXT UNIQUE NOT NULL,
+  name TEXT NOT NULL,
+  role TEXT DEFAULT 'reporter',
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE tickets (
+  id SERIAL PRIMARY KEY,
+  title TEXT NOT NULL,
+  description TEXT,
+  severity TEXT CHECK (severity IN ('low','medium','high','critical')),
+  status TEXT DEFAULT 'open',
+  reporter_id INT REFERENCES users(id),
+  assignee_id INT REFERENCES users(id),
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX idx_tickets_assignee ON tickets(assignee_id);
+CREATE INDEX idx_tickets_status ON tickets(status);</pre>
+  </div>
+
+  <div class="checklist">
+    <div class="checklist-title">Schema Design Checklist</div>
+    <ul>
+      <li>Every table has a primary key</li>
+      <li>Foreign keys are defined (not just implied)</li>
+      <li>Constraints catch bad data (CHECK, NOT NULL, UNIQUE)</li>
+      <li>Timestamps on everything you might want to audit</li>
+      <li>Indexes on columns you'll query frequently</li>
+      <li>No storing JSON blobs you'll later want to query individual fields from</li>
+    </ul>
+  </div>
+</div>
+
+<!-- QUERY NEEDS -->
+<div class="notes-section">
+  <h2>4. Write Down Query Needs</h2>
+  <p>Before optimizing, list the queries your app will need to run. This forces you to think about access patterns — which columns will be filtered, which will be sorted, which will be joined.</p>
+
+  <div class="example-box">
+    <div class="example-label">Example: Query Inventory</div>
+    1. List all open tickets assigned to the current user, sorted by created_at desc<br>
+    2. Get a single ticket with all its comments and attachments<br>
+    3. Count tickets by status for the dashboard widget<br>
+    4. Search tickets by title containing a keyword<br>
+    5. Get tickets created in the last 7 days for the weekly report
+  </div>
+
+  <p>Each of these tells you something about indexing. Queries 1 + 5 need indexes on <code>assignee_id</code>, <code>status</code>, and <code>created_at</code>. Query 4 might need a full-text search index later — note it but don't over-engineer day one.</p>
+</div>
+
+<div class="deliverable-box">
+  <div class="deliverable-title">Module 3 Deliverables</div>
+  <p>Before moving to Module 4, you should have: (1) entity list with attributes, (2) relationship table, (3) schema as SQL or migration file, and (4) an inventory of the queries your app needs to support. This becomes your <code>schema.sql</code> or your ORM models.</p>
+</div>
+</div>
+
+<!-- ============================================================
+     MODULE 4: ARCHITECTURE & DIAGRAMS
+     ============================================================ -->
+<div class="module-panel" id="panel-3">
+
+<div class="module-title-bar">
+  <span class="module-num">Module 4</span>
+  <span class="module-name">Architecture &amp; Diagrams</span>
+  <span class="module-layer">System Design</span>
+</div>
+
+<div class="matrix-box">
+  <div class="matrix-row">
+    <div class="matrix-label">Project Layer</div>
+    <div class="matrix-value">System design</div>
+  </div>
+  <div class="matrix-row">
+    <div class="matrix-label">You Produce</div>
+    <div class="matrix-value">Architecture diagram · Service boundaries · Integration paths</div>
+  </div>
+  <div class="matrix-row">
+    <div class="matrix-label">App Changes</div>
+    <div class="matrix-value">Better decomposition of UI / API / database / admin workflow</div>
+  </div>
+</div>
+
+<!-- ARCHITECTURE DIAGRAM -->
+<div class="notes-section">
+  <h2>1. Architecture Diagram</h2>
+  <p>One picture, one purpose: show every running piece of your system and how data flows between them. An FDE's architecture diagram is the document that lets a new engineer (or the client) understand your system in 5 minutes.</p>
+  <p>Tools to use: <strong>Excalidraw</strong> (free, fast, looks human), <strong>draw.io</strong>, or <strong>Mermaid</strong> (renders in GitHub markdown). Avoid PowerPoint clip-art diagrams.</p>
+
+  <div class="example-box">
+    <div class="example-label">Example: What to include</div>
+    <strong>Boxes (running components):</strong> Browser, CDN, Frontend (Vercel), API server, Database, Object storage, Email service, Auth provider<br>
+    <strong>Arrows (data flow):</strong> Direction matters. Label them with what's flowing: "HTTPS / JSON", "SQL", "Webhook", "OAuth redirect"<br>
+    <strong>Boundaries:</strong> Draw a dotted box around things you own vs things you depend on (third parties)<br>
+    <strong>Notes on the diagram:</strong> "Caches user session for 24h", "Sync via webhook"
+  </div>
+
+  <p>For a capstone, your diagram should fit on one screen. If it doesn't, you've over-engineered — simplify before you build.</p>
+</div>
+
+<!-- SERVICE BOUNDARIES -->
+<div class="notes-section">
+  <h2>2. Service Boundaries</h2>
+  <p>A boundary is the line between two pieces of code that talk to each other. As an FDE you decide where these lines go: too few and your code becomes a blob, too many and you've created microservices when a monolith would do.</p>
+  <p>For a capstone product, you almost certainly want a <strong>single backend service</strong> (a "modular monolith") — but with clean internal boundaries between feature areas.</p>
+
+  <div class="example-box">
+    <div class="example-label">Example: Internal Service Boundaries (Monolith)</div>
+    Inside your single backend, organize code into modules with clear interfaces:<br><br>
+    <code>/auth</code> — Login, signup, token verification<br>
+    <code>/tickets</code> — CRUD on tickets, status transitions<br>
+    <code>/users</code> — Profile management, team membership<br>
+    <code>/notifications</code> — Email + Slack messaging<br>
+    <code>/admin</code> — Admin-only routes, reporting<br><br>
+    Each module exposes a clean function-level API to the others. If you later need to extract a module into its own service, the boundary is already drawn.
+  </div>
+</div>
+
+<!-- INTEGRATION PATHS -->
+<div class="notes-section">
+  <h2>3. Integration Paths</h2>
+  <p>An integration is anywhere your system talks to something outside itself. As an FDE, document each integration explicitly — what triggers it, what data is exchanged, what happens when it fails.</p>
+
+  <table class="mini-table">
+    <tr><th>Integration</th><th>Trigger</th><th>What flows</th><th>Failure plan</th></tr>
+    <tr><td>Google OAuth</td><td>User clicks "Sign in"</td><td>OAuth token → user identity</td><td>Show login error, ask to retry</td></tr>
+    <tr><td>SendGrid email</td><td>Ticket created or updated</td><td>To/from/subject/body via API</td><td>Queue and retry up to 3 times</td></tr>
+    <tr><td>Slack webhook</td><td>Critical ticket created</td><td>JSON payload with ticket summary</td><td>Log failure, don't block ticket creation</td></tr>
+    <tr><td>S3 / R2 storage</td><td>User uploads file</td><td>Presigned URL upload from browser</td><td>Show "upload failed, try again"</td></tr>
+  </table>
+</div>
+
+<!-- UI / API / ADMIN -->
+<div class="notes-section">
+  <h2>4. Decompose UI / API / Database / Admin</h2>
+  <p>A working capstone has four distinct surfaces. Document what each one is responsible for and avoid mixing responsibilities.</p>
+
+  <table class="mini-table">
+    <tr><th>Surface</th><th>Responsibility</th><th>Who uses it</th></tr>
+    <tr><td>Public UI</td><td>What customers see — login, dashboard, forms</td><td>End users</td></tr>
+    <tr><td>API</td><td>The contract between UI and database — auth + business logic</td><td>UI and any integrations</td></tr>
+    <tr><td>Database</td><td>Single source of truth — never accessed directly by UI</td><td>API only</td></tr>
+    <tr><td>Admin workflow</td><td>Internal tools — manage users, see all tickets, override status</td><td>You / the client team</td></tr>
+  </table>
+
+  <p>For a capstone, don't skip the admin surface. Clients almost always want to log in and see what's happening — and "I can see the database directly" is not an answer they'll accept.</p>
+</div>
+
+<div class="deliverable-box">
+  <div class="deliverable-title">Module 4 Deliverables</div>
+  <p>Before moving to Module 5, you should have: (1) a one-page architecture diagram showing all components and data flows, (2) a list of internal service boundaries within your backend, (3) an integration table with failure plans, and (4) clear ownership of the UI / API / database / admin surfaces.</p>
+</div>
+</div>
+
+<!-- ============================================================
+     MODULE 5: SOFTWARE DEVELOPMENT LIFECYCLE
+     ============================================================ -->
+<div class="module-panel" id="panel-4">
+
+<div class="module-title-bar">
+  <span class="module-num">Module 5</span>
+  <span class="module-name">Software Development Lifecycle</span>
+  <span class="module-layer">Delivery &amp; Ops</span>
+</div>
+
+<div class="matrix-box">
+  <div class="matrix-row">
+    <div class="matrix-label">Project Layer</div>
+    <div class="matrix-value">Delivery and operations</div>
+  </div>
+  <div class="matrix-row">
+    <div class="matrix-label">You Produce</div>
+    <div class="matrix-value">Backlog · Testing plan · Deployment flow · Logging checklist</div>
+  </div>
+  <div class="matrix-row">
+    <div class="matrix-label">App Changes</div>
+    <div class="matrix-value">More realistic build / release / monitoring process</div>
+  </div>
+</div>
+
+<!-- BACKLOG -->
+<div class="notes-section">
+  <h2>1. Backlog</h2>
+  <p>A backlog is the ordered list of work you'll do. As an FDE, you maintain a single living backlog — not a sprint plan, not a roadmap. Pick the next item, ship it, repeat.</p>
+  <p>Use GitHub Issues, Linear, or Notion. Each backlog item should have: a clear title, a 1-paragraph description, acceptance criteria (how you know it's done), and a rough size estimate (S/M/L).</p>
+
+  <div class="example-box">
+    <div class="example-label">Example: Backlog Item</div>
+    <strong>Title:</strong> Users can submit a bug report<br>
+    <strong>Description:</strong> Logged-in users see a "Report Bug" button on their dashboard that opens a form. On submit, the ticket is saved and a confirmation email is sent.<br>
+    <strong>Acceptance criteria:</strong><br>
+    • Form validates required fields before submit<br>
+    • Successful submission shows ticket ID<br>
+    • Email arrives within 60 seconds<br>
+    • Form errors display inline (no alerts)<br>
+    <strong>Size:</strong> M (~1 day)
+  </div>
+
+  <div class="checklist">
+    <div class="checklist-title">Backlog Prioritization Heuristic</div>
+    <ul>
+      <li>Build the smallest end-to-end flow first (login → see dashboard → submit one thing)</li>
+      <li>Skip "nice to have" until the core loop works for one user</li>
+      <li>Defer admin features until your client has data to manage</li>
+      <li>Anything that requires a third-party integration goes earlier (longer lead time)</li>
+    </ul>
+  </div>
+</div>
+
+<!-- TESTING PLAN -->
+<div class="notes-section">
+  <h2>2. Testing Plan</h2>
+  <p>An FDE doesn't write tests for everything — but they write tests for the things that <strong>matter</strong>: authentication, data integrity, and the critical user path. For a capstone, aim for "enough tests to ship with confidence" rather than 100% coverage.</p>
+
+  <table class="mini-table">
+    <tr><th>Layer</th><th>What to test</th><th>How</th></tr>
+    <tr><td>Critical user flows</td><td>Login → submit ticket → see confirmation</td><td>End-to-end test (Playwright)</td></tr>
+    <tr><td>API endpoints</td><td>Auth required, validation, correct status codes</td><td>Integration tests against a test DB</td></tr>
+    <tr><td>Business logic</td><td>Status transitions, permission checks</td><td>Unit tests</td></tr>
+    <tr><td>UI components</td><td>Form validation, error states</td><td>Manual QA checklist + screenshot review</td></tr>
+  </table>
+
+  <div class="questions-box">
+    <div class="questions-title">Pre-Ship Manual QA Checklist</div>
+    <ol>
+      <li>Can I sign up as a new user?</li>
+      <li>Can I log in as an existing user?</li>
+      <li>Can I complete the main workflow end-to-end?</li>
+      <li>Does the app work on mobile (375px width)?</li>
+      <li>What happens if I submit an empty form?</li>
+      <li>What happens if my session expires mid-action?</li>
+      <li>Does the admin view show what I'd expect?</li>
+      <li>Are emails actually being sent and received?</li>
+    </ol>
+  </div>
+</div>
+
+<!-- DEPLOYMENT FLOW -->
+<div class="notes-section">
+  <h2>3. Deployment Flow</h2>
+  <p>How does code get from your laptop to the client? As an FDE you set this up <strong>before</strong> you have features to deploy — a working deploy pipeline is the foundation of everything else.</p>
+
+  <div class="example-box">
+    <div class="example-label">Recommended Capstone Deploy Flow</div>
+    1. <strong>Local development:</strong> Code on your laptop, dev database, hot reload<br>
+    2. <strong>Push to GitHub:</strong> Each commit goes to a feature branch<br>
+    3. <strong>Pull Request:</strong> Review your own diff before merge (read your code)<br>
+    4. <strong>Preview deploy:</strong> Vercel auto-deploys every PR to a unique URL — test it<br>
+    5. <strong>Merge to main:</strong> Vercel auto-deploys main → production<br>
+    6. <strong>Smoke test:</strong> 2-minute manual check that the critical path still works<br>
+    7. <strong>Rollback ready:</strong> Vercel keeps prior deploys; one-click rollback if needed
+  </div>
+
+  <div class="checklist">
+    <div class="checklist-title">Pre-Deploy Checklist (every release)</div>
+    <ul>
+      <li>All tests passing in CI</li>
+      <li>Database migrations reviewed and reversible</li>
+      <li>Environment variables set in production</li>
+      <li>Critical flow tested on preview URL</li>
+      <li>Rollback plan known (which prior deploy to revert to)</li>
+      <li>Client/stakeholder notified of release (if user-visible)</li>
+    </ul>
+  </div>
+</div>
+
+<!-- LOGGING CHECKLIST -->
+<div class="notes-section">
+  <h2>4. Logging &amp; Monitoring Checklist</h2>
+  <p>You can't fix what you can't see. As an FDE you instrument your app to tell you when something's wrong — before the client tells you.</p>
+
+  <table class="mini-table">
+    <tr><th>What to log</th><th>Why</th><th>Where</th></tr>
+    <tr><td>Every API request (method, path, status, user, ms)</td><td>Find slow endpoints, debug errors</td><td>Server logs (Vercel / Datadog)</td></tr>
+    <tr><td>All errors with stack trace + user context</td><td>Triage incidents, fix bugs faster</td><td>Sentry (free tier)</td></tr>
+    <tr><td>User sign-ups + key actions</td><td>Validate the product is being used</td><td>Posthog or Plausible (free tier)</td></tr>
+    <tr><td>Third-party integration failures</td><td>Know when SendGrid is down</td><td>Server logs + alerting</td></tr>
+  </table>
+
+  <div class="checklist">
+    <div class="checklist-title">Day-One Monitoring Setup</div>
+    <ul>
+      <li>Sentry installed and capturing errors in production</li>
+      <li>Uptime monitoring on your homepage (UptimeRobot, free)</li>
+      <li>Email alert configured for any 500-error spike</li>
+      <li>A simple dashboard you check daily (Vercel Analytics is fine)</li>
+      <li>Logs are searchable for at least 7 days</li>
+    </ul>
+  </div>
+</div>
+
+<div class="deliverable-box">
+  <div class="deliverable-title">Module 5 Deliverables</div>
+  <p>Before declaring the capstone complete, you should have: (1) a live backlog you've worked through, (2) at least 5 automated tests covering critical flows, (3) a documented deploy pipeline that's been used at least once, and (4) Sentry + uptime monitoring + a dashboard you check daily. The product is shipped, instrumented, and observable.</p>
+</div>
+
+<div class="fde-callout" style="margin-top: 28px;">
+  <h3>Capstone Checkpoint</h3>
+  <p>You've moved through all 5 modules. The final FDE test: can a stranger pick up your repo, read your README, and understand what the product does, who it's for, and how to run it? If yes — you've done the job an FDE is hired to do.</p>
+</div>
+</div>
+
+<script>
+function show(idx, el) {
+  document.querySelectorAll('.module-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + idx).classList.add('active');
+  el.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
